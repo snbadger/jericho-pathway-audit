@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>Clinical Pathway Audit</title>
+<style>
+:root{--navy:#052B49;--primary:#1a3c5e;--blue:#2471a3;--gold:#CF8C2A;--ok:#1e8e4e;--bad:#c0392b;--warn:#a06a00;--okbg:#e6f4ec;--badbg:#fbe9e7;--warnbg:#fdf3dc;--bg:#f4f6f8;--card:#fff;--text:#14212B;--muted:#5B6B78;--border:#dde3e9;--radius:12px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;padding-bottom:90px;font-size:15px;line-height:1.4}
+.header{background:var(--navy);color:#fff;padding:13px 18px;position:sticky;top:0;z-index:100;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:3px solid var(--gold)}
+.header h1{font-size:17px;font-weight:800}
+.header .sub{font-size:11.5px;opacity:.8;margin-top:1px}
+.who{font-size:12px;background:rgba(255,255,255,.15);padding:6px 11px;border-radius:16px;cursor:pointer;white-space:nowrap;border:none;color:#fff;font-family:inherit}
+.page{max-width:680px;margin:0 auto;padding:16px}
+.page.wide{max-width:1180px}
+.card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:12px;border:1px solid var(--border)}
+.btn{display:block;width:100%;padding:14px;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;text-align:center;font-family:inherit;background:var(--primary);color:#fff}
+.btn.light{background:#fff;color:var(--primary);border:1.5px solid var(--border)}
+.btn.ok{background:var(--ok)}
+.btn.sm{display:inline-block;width:auto;padding:8px 13px;font-size:13px}
+.btn:disabled{opacity:.5}
+.btns{display:flex;gap:8px}.btns .btn{flex:1}
+label{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1.5px solid var(--border);border-radius:10px;font-size:16px;background:#fff;color:var(--text);font-family:inherit}
+textarea{min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:12.5px;color:var(--muted);margin-top:6px}
+.h2{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:18px 0 8px}
+.back{color:var(--blue);font-size:14px;font-weight:700;cursor:pointer;margin-bottom:12px;display:inline-block;background:none;border:none;font-family:inherit}
+.title{font-size:20px;font-weight:800;color:var(--primary)}
+.pill{display:inline-block;font-size:11px;font-weight:800;border-radius:10px;padding:2px 8px;white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.bad{background:var(--badbg);color:var(--bad)}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.tag{background:#e8edf1;color:var(--primary)}
+.row{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid #eef1f4;cursor:pointer}
+.row:last-child{border-bottom:none}
+.row .nm{flex:1;min-width:0}.row .nm b{display:block;font-size:15px;color:var(--primary)}.row .nm span{font-size:12.5px;color:var(--muted)}
+.row .st{font-size:13px;font-weight:700;text-align:right;white-space:nowrap}
+.banner{padding:12px 14px;border-radius:10px;font-size:14px;font-weight:600;margin-bottom:12px}
+.banner.warn{background:var(--warnbg);color:var(--warn)}.banner.bad{background:var(--badbg);color:var(--bad)}.banner.ok{background:var(--okbg);color:var(--ok)}.banner.info{background:#e8f1f8;color:var(--primary)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:9px 12px;border-radius:18px;border:1.5px solid var(--border);background:#fff;font-size:13.5px;font-weight:700;color:var(--muted);cursor:pointer;font-family:inherit}
+.chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+details{border:1px solid var(--border);border-radius:10px;background:#fff;margin-bottom:8px}
+summary{padding:12px 14px;font-weight:700;color:var(--primary);cursor:pointer;font-size:14.5px}
+details ul{padding:0 14px 12px 32px;font-size:14px}details li{margin-bottom:6px}
+.ce{padding:14px 0;border-bottom:1px solid #eef1f4}.ce:last-child{border-bottom:none}
+.ce .q{font-size:15px;font-weight:600}
+.ce .q .n{color:var(--muted);font-weight:800;margin-right:5px}
+.ce ul{margin:6px 0 0 22px;font-size:14px}
+.ce .meta{margin-top:6px;font-size:12.5px;color:var(--muted)}
+.ce .sec{font-size:11.5px;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
+.yn{display:flex;gap:8px;margin-top:9px}
+.yn button{flex:1;padding:11px 4px;border-radius:9px;border:1.5px solid var(--border);background:#fff;font-size:14.5px;font-weight:700;color:var(--muted);cursor:pointer;font-family:inherit}
+.yn button.Y.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.yn button.N.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.yn button.NA.on{background:#7b8894;border-color:#7b8894;color:#fff}
+.cap{background:#fdf5f4;border:1px solid #f1c9c4;border-radius:10px;padding:10px 12px;margin-top:9px}
+.cap label{margin-top:8px;color:var(--bad)}.cap label:first-child{margin-top:0}
+.sticky{position:sticky;bottom:10px;z-index:50;margin-top:12px;background:rgba(244,246,248,.92);padding:8px;border-radius:14px;border:1px solid var(--border)}
+.big{font-size:42px;font-weight:800;line-height:1}
+.c-ok{color:var(--ok)}.c-bad{color:var(--bad)}.c-warn{color:var(--warn)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 8px;text-align:center}
+.kpi b{display:block;font-size:26px;color:var(--primary)}.kpi span{font-size:12px;color:var(--muted);font-weight:600}
+@media (max-width:560px){.kpis{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+.grid{overflow-x:auto}
+table{border-collapse:collapse;font-size:13px;width:100%}
+th,td{border:1px solid #eef1f4;padding:8px 6px;text-align:center}
+th{color:var(--muted);font-weight:700;background:#fafbfc;position:sticky;top:0}
+td.h,th.h{text-align:left;font-weight:700;color:var(--primary);white-space:nowrap}
+td.ok{background:var(--okbg);color:var(--ok);font-weight:800}td.warn{background:var(--warnbg);color:var(--warn);font-weight:800}td.bad{background:var(--badbg);color:var(--bad);font-weight:800}td.none{color:#c3cad1}
+td.click{cursor:pointer}
+.legend{font-size:12.5px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 4px 0 10px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#14212B;color:#fff;padding:11px 20px;border-radius:24px;font-size:13.5px;font-weight:600;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+.saved{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="header">
+  <div><h1>Clinical Pathway Audit</h1><div class="sub" id="hdrSub">CMS survey readiness · Jericho Care Group</div></div>
+  <button class="who" id="whoChip" onclick="signOut()" style="display:none"></button>
+</div>
+<div class="page" id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script src="pathways.js?v=1"></script>
+<script>
+/* Clinical Pathway Audit — built 12/3/26.
+   Coaches and Administrators audit any Jericho building against the CMS LTCSP Critical Element pathways.
+   Data: Supabase pathway_audits, reached only through PIN-checked RPCs (pathway_audit_list / _save / _delete_draft).
+   PHI rule (Stephen 12/3/26): room-bed + resident name code only. The code is built here in the browser; the typed
+   name is never stored or sent. No names, birth dates, record numbers or diagnoses anywhere in this app.
+   Critical element keys (c1, c2, ...) come from pathways.js and are stored data — never renumber. */
+var SB_URL='https://pmnudshutxwidxdtouqj.supabase.co/rest/v1/rpc/';
+var SB_KEY='sb_publishable_wzX5nLx18cfErNTRPO671w_sH4ED7ET';
+var BUILDINGS=['Morning Star','Bethel','Cornerstone','Covenant','Foundation','Keystone','Majestic Mountain','Stonehaven','Vineyard'];
+var SHORT={'Morning Star':'MS','Bethel':'BET','Cornerstone':'COR','Covenant':'COV','Foundation':'FOU','Keystone':'KEY','Majestic Mountain':'MM','Stonehaven':'STO','Vineyard':'VIN'};
+var ROLES=['Clinical Coach','Administrator','Director of Nursing','Other'];
+var GREEN=100,AMBER=80;   // 100% = green, 80–99% = amber, under 80% = red
+var PW={};PATHWAYS.forEach(function(p){PW[p.id]=p});
+var S={pin:ss('pa_pin')||'',name:ls('pa_name')||'',role:ls('pa_role')||'',fac:ls('pa_fac')||'',rows:[],view:'lock',cur:null,dash:{days:90},q:''};
+
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){return null}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function $(id){return document.getElementById(id)}
+function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('show')},2800)}
+function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fmtDate(s){if(!s)return '';var p=String(s).slice(0,10).split('-');return (+p[1])+'/'+(+p[2])+'/'+p[0].slice(2)}
+function daysAgo(n){var d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function pctClass(p){return p==null?'none':p>=GREEN?'ok':p>=AMBER?'warn':'bad'}
+function pctText(p){return p==null?'—':Math.round(p)+'%'}
+function resLabel(a){return a.room_bed?('Room '+a.room_bed+(a.name_code?' · '+a.name_code:'')):(PW[a.pathway_id]&&PW[a.pathway_id].scope==='facility'?'Facility task':'No room entered')}
+
+var PIN_MSG={bad_pin:'That PIN is not right. Try again.',locked:'Too many wrong tries. Wait 15 minutes, then try again.',no_pin:'No audit PIN has been set yet. Use "Set the audit PIN" below.'};
+async function rpc(fn,args){
+  var r=await fetch(SB_URL+fn,{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  var d=null;try{d=await r.json()}catch(e){}
+  if(r.status===401){var e1=new Error(PIN_MSG[d&&d.message]||'Sign in again.');e1.pin=true;throw e1}
+  if(!r.ok)throw new Error((d&&(d.message||d.error))||('Error '+r.status));
+  return d;
+}
+async function load(){var d=await rpc('pathway_audit_list',{p_pin:S.pin});S.rows=d.rows||[]}
+function fail(e){if(e&&e.pin){S.pin='';ss('pa_pin',null);S.view='lock';render();toast(e.message)}else toast('Could not save or load: '+(e&&e.message||'check your connection'))}
+
+/* ---------- views ---------- */
+function go(v){S.view=v;render();window.scrollTo(0,0)}
+function render(){
+  var a=$('app');a.className='page'+(S.view==='dash'?' wide':'');
+  $('whoChip').style.display=S.pin?'':'none';$('whoChip').textContent=(S.name||'')+' · Sign out';
+  ({lock:vLock,setpin:vSetPin,home:vHome,pick:vPick,audit:vAudit,summary:vSummary,dash:vDash}[S.view])(a);
+}
+
+function vLock(a){
+  a.innerHTML='<div class="card"><div class="title">Sign in</div>'+
+   '<div class="hint">For clinical coaches and Administrators. Audits use the same CMS pathways the surveyors use.</div>'+
+   '<label>Your name</label><input id="inName" value="'+esc(S.name)+'" autocomplete="name">'+
+   '<label>Your role</label><select id="inRole">'+ROLES.map(function(r){return '<option'+(r===S.role?' selected':'')+'>'+r+'</option>'}).join('')+'</select>'+
+   '<label>Audit PIN</label><input id="inPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8">'+
+   '<div style="margin-top:16px"><button class="btn" id="goBtn" onclick="signIn()">Sign in</button></div></div>'+
+   '<div class="banner info">HIPAA reminder: this app holds a room number and a 4-letter name code only. Do not type resident names, birth dates, record numbers or diagnoses in any notes box.</div>'+
+   '<div style="text-align:center"><button class="back" onclick="go(\'setpin\')">Set the audit PIN (Administrator)</button></div>';
+  $('inPin').addEventListener('keydown',function(e){if(e.key==='Enter')signIn()});
+}
+async function signIn(){
+  var n=$('inName').value.trim(),p=$('inPin').value.trim();
+  if(!n){toast('Type your name.');return}
+  if(!/^\d{6,8}$/.test(p)){toast('The PIN is 6 to 8 digits.');return}
+  S.name=n;S.role=$('inRole').value;S.pin=p;ls('pa_name',n);ls('pa_role',S.role);
+  $('goBtn').disabled=true;
+  try{await load();ss('pa_pin',p);go('home')}catch(e){S.pin='';$('goBtn').disabled=false;toast(e.message)}
+}
+function signOut(){if(!confirm('Sign out?'))return;S.pin='';ss('pa_pin',null);S.rows=[];go('lock')}
+
+function vSetPin(a){
+  a.innerHTML='<button class="back" onclick="go(\'lock\')">‹ Back</button><div class="card"><div class="title">Set the audit PIN</div>'+
+   '<div class="hint">You need the Morning Star leadership PIN to do this. Setting a new audit PIN replaces the old one for everyone, so tell the coaches and Administrators the new PIN.</div>'+
+   '<label>Leadership PIN</label><input id="lp" type="password" inputmode="numeric" autocomplete="off">'+
+   '<label>New audit PIN (6 to 8 digits)</label><input id="np" type="password" inputmode="numeric" autocomplete="off" maxlength="8">'+
+   '<label>New audit PIN again</label><input id="np2" type="password" inputmode="numeric" autocomplete="off" maxlength="8">'+
+   '<div style="margin-top:16px"><button class="btn" onclick="setPin()">Save the audit PIN</button></div></div>';
+}
+async function setPin(){
+  var l=$('lp').value.trim(),n=$('np').value.trim();
+  if(!/^\d{6,8}$/.test(n)){toast('The new PIN must be 6 to 8 digits.');return}
+  if(n!==$('np2').value.trim()){toast('The two new PINs do not match.');return}
+  try{await rpc('ms_survey_pin_set',{p_leader_pin:l,p_new_pin:n});toast('Audit PIN saved.');go('lock')}catch(e){toast('Not saved. Check the leadership PIN.')}
+}
+
+function facChips(fn){return '<div class="chips">'+BUILDINGS.map(function(b){return '<button class="chip'+(b===S.fac?' on':'')+'" onclick="'+fn+'(\''+b+'\')">'+esc(b)+'</button>'}).join('')+'</div>'}
+function setFac(b){S.fac=b;ls('pa_fac',b);render()}
+function vHome(a){
+  var h='<div class="card"><label style="margin-top:0">Which building are you auditing?</label>'+facChips('setFac')+'</div>';
+  if(S.fac){
+    h+='<button class="btn" onclick="S.q=\'\';go(\'pick\')">Start an audit at '+esc(S.fac)+'</button>';
+  }else h+='<div class="banner warn">Pick a building to start an audit.</div>';
+  h+='<div style="margin-top:8px"><button class="btn light" onclick="go(\'dash\')">Dashboard — all buildings</button></div>';
+  if(S.fac){
+    var mine=S.rows.filter(function(r){return r.facility===S.fac});
+    var drafts=mine.filter(function(r){return r.status==='draft'}),done=mine.filter(function(r){return r.status==='complete'}).slice(0,15);
+    if(drafts.length){h+='<div class="h2">Not finished</div><div class="card" style="padding:4px 14px">'+drafts.map(rowHtml).join('')+'</div>'}
+    h+='<div class="h2">Recent audits at '+esc(S.fac)+'</div>';
+    h+=done.length?'<div class="card" style="padding:4px 14px">'+done.map(rowHtml).join('')+'</div>':'<div class="card hint">No finished audits yet for this building.</div>';
+  }
+  h+='<div class="card"><b style="color:var(--primary)">How it is scored</b><div class="hint">Each pathway ends with the CMS Critical Element questions. Answer Yes, No or N/A. Score = Yes ÷ (Yes + No). N/A does not count. A No means a possible F-tag to look into; it is not a citation. The Administrator and Director of Nursing decide what each finding means and what to do about it.</div></div>';
+  a.innerHTML=h;
+}
+function rowHtml(r){
+  var st=r.status==='draft'?'<span class="pill warn">Draft</span>':'<span class="pill '+pctClass(r.score_pct==null?null:+r.score_pct)+'">'+pctText(r.score_pct==null?null:+r.score_pct)+'</span>';
+  return '<div class="row" onclick="openRow(\''+r.id+'\')"><div class="nm"><b>'+esc(r.pathway_name)+'</b><span>'+esc(fmtDate(r.audit_date))+' · '+esc(resLabel(r))+' · '+esc(r.auditor)+'</span></div><div class="st">'+st+'</div></div>';
+}
+function openRow(id){
+  var r=S.rows.find(function(x){return x.id===id});if(!r)return;
+  S.cur=JSON.parse(JSON.stringify(r));S.fac=r.facility;go(r.status==='draft'?'audit':'summary');
+}
+
+function vPick(a){
+  var last={};S.rows.forEach(function(r){if(r.facility===S.fac&&r.status==='complete'&&(!last[r.pathway_id]||r.audit_date>last[r.pathway_id]))last[r.pathway_id]=r.audit_date});
+  function list(scope){
+    var q=S.q.toLowerCase();
+    return PATHWAYS.filter(function(p){return p.scope===scope&&(!q||p.name.toLowerCase().indexOf(q)>=0||p.ces.some(function(c){return c.tags.join(' ').toLowerCase().indexOf(q)>=0}))}).sort(function(x,y){return x.name<y.name?-1:1}).map(function(p){
+      return '<div class="row" onclick="startAudit(\''+p.id+'\')"><div class="nm"><b>'+esc(p.name)+'</b><span>CMS-'+p.id+' · '+p.ces.length+' critical element'+(p.ces.length===1?'':'s')+'</span></div><div class="st" style="font-weight:600;color:var(--muted)">'+(last[p.id]?'Last '+esc(fmtDate(last[p.id])):'Not audited')+'</div></div>';
+    }).join('')||'<div class="hint" style="padding:12px 0">Nothing matches.</div>';
+  }
+  a.innerHTML='<button class="back" onclick="go(\'home\')">‹ Back</button><div class="title">'+esc(S.fac)+'</div><div class="hint" style="margin-bottom:10px">Pick a pathway. Search by name or F-tag (for example F686).</div>'+
+   '<input id="q" placeholder="Search pathways" value="'+esc(S.q)+'">'+
+   '<div class="h2">Resident care areas</div><div class="card" style="padding:4px 14px" id="lr">'+list('resident')+'</div>'+
+   '<div class="h2">Facility tasks</div><div class="card" style="padding:4px 14px" id="lf">'+list('facility')+'</div>';
+  $('q').addEventListener('input',function(){S.q=this.value;$('lr').innerHTML=list('resident');$('lf').innerHTML=list('facility')});
+}
+function startAudit(pid){
+  var p=PW[pid];
+  S.cur={id:null,facility:S.fac,pathway_id:pid,pathway_name:p.name,audit_date:today(),auditor:S.name,auditor_role:S.role,room_bed:'',name_code:'',status:'draft',results:{},notes:{},actions:{},general_notes:''};
+  go('audit');
+}
+
+/* ---------- audit form ---------- */
+function ceHtml(p,c,i){
+  var cur=S.cur,v=cur.results[c.k]||'',act=cur.actions[c.k]||{};
+  var h='<div class="ce" id="ce_'+c.k+'">';
+  if(c.sec&&(i===0||p.ces[i-1].sec!==c.sec))h+='<div class="sec">'+esc(c.sec)+'</div>';
+  h+='<div class="q"><span class="n">'+(i+1)+'.</span>'+esc(c.q)+'</div>';
+  if(c.sub&&c.sub.length)h+='<ul>'+c.sub.map(function(s){return '<li>'+esc(s)+'</li>'}).join('')+'</ul>';
+  h+='<div class="meta">If No: '+c.tags.map(function(t){return '<span class="pill tag">'+esc(t)+'</span>'}).join(' ')+(c.note?' &nbsp;'+esc(c.note):'')+'</div>';
+  h+='<div class="yn">'+[['Y','Yes'],['N','No'],['NA','N/A']].map(function(o){return '<button class="'+o[0]+(v===o[0]?' on':'')+'" onclick="setAns(\''+c.k+'\',\''+o[0]+'\')">'+o[1]+'</button>'}).join('')+'</div>';
+  if(v==='N'){
+    h+='<div class="cap"><label>What did you find? (no resident names)</label><textarea oninput="S.cur.notes[\''+c.k+'\']=this.value;dirty()">'+esc(cur.notes[c.k]||'')+'</textarea>'+
+       '<label>Plan to fix it</label><textarea oninput="act(\''+c.k+'\',\'plan\',this.value)">'+esc(act.plan||'')+'</textarea>'+
+       '<div class="two"><div><label>Who owns it (job title)</label><input value="'+esc(act.owner||'')+'" oninput="act(\''+c.k+'\',\'owner\',this.value)"></div>'+
+       '<div><label>Goal date</label><input type="date" value="'+esc(act.due||'')+'" oninput="act(\''+c.k+'\',\'due\',this.value)"></div></div></div>';
+  }else if(v){
+    h+='<textarea style="margin-top:9px;min-height:44px" placeholder="Note (optional, no resident names)" oninput="S.cur.notes[\''+c.k+'\']=this.value;dirty()">'+esc(cur.notes[c.k]||'')+'</textarea>';
+  }
+  return h+'</div>';
+}
+function act(k,f,v){var a=S.cur.actions[k]||(S.cur.actions[k]={});a[f]=v;dirty()}
+function setAns(k,v){
+  var cur=S.cur;if(cur.results[k]===v)delete cur.results[k];else cur.results[k]=v;
+  var p=PW[cur.pathway_id],i=p.ces.findIndex(function(c){return c.k===k});
+  var el=$('ce_'+k),tmp=document.createElement('div');tmp.innerHTML=ceHtml(p,p.ces[i],i);el.replaceWith(tmp.firstChild);
+  progress();dirty();
+}
+function progress(){
+  var p=PW[S.cur.pathway_id],n=p.ces.filter(function(c){return S.cur.results[c.k]}).length;
+  var el=$('prog');if(el)el.textContent=n+' of '+p.ces.length+' answered';
+}
+var saveT=null,saving=false,pending=false;
+function dirty(){var s=$('savedAt');if(s)s.textContent='Not saved yet';clearTimeout(saveT);saveT=setTimeout(function(){saveCur(true)},2500)}
+function payload(status){
+  var c=S.cur,p=PW[c.pathway_id],tags=[];
+  p.ces.forEach(function(ce){if(c.results[ce.k]==='N')ce.tags.forEach(function(t){if(tags.indexOf(t)<0)tags.push(t)})});
+  var notes={},acts={};
+  Object.keys(c.notes).forEach(function(k){if(c.results[k]&&String(c.notes[k]||'').trim())notes[k]=c.notes[k].trim()});
+  Object.keys(c.actions).forEach(function(k){if(c.results[k]==='N')acts[k]=c.actions[k]});
+  return {id:c.id,facility:c.facility,pathway_id:c.pathway_id,pathway_name:c.pathway_name,audit_date:c.audit_date,auditor:c.auditor||S.name,auditor_role:c.auditor_role||S.role,
+    room_bed:c.room_bed,name_code:c.name_code,status:status||c.status,results:c.results,notes:notes,actions:acts,general_notes:c.general_notes,tags_flagged:tags};
+}
+async function saveCur(silent,status){
+  clearTimeout(saveT);
+  if(saving){pending=true;return false}
+  saving=true;
+  try{
+    var d=await rpc('pathway_audit_save',{p_pin:S.pin,p_audit:payload(status)});
+    var row=d.row;S.cur.id=row.id;S.cur.status=row.status;
+    var i=S.rows.findIndex(function(r){return r.id===row.id});if(i>=0)S.rows[i]=row;else S.rows.unshift(row);
+    var s=$('savedAt');if(s)s.textContent='Saved '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+    if(!silent)toast('Saved.');
+    return row;
+  }catch(e){fail(e);return false}
+  finally{saving=false;if(pending){pending=false;saveCur(true)}}
+}
+function mkCode(){
+  var l=$('rLast').value.replace(/[^A-Za-z]/g,''),f=$('rFirst').value.replace(/[^A-Za-z]/g,'');
+  S.cur.name_code=(l&&f)?(l.slice(0,3)+f.slice(0,1)).toUpperCase():'';
+  $('codeOut').textContent=S.cur.name_code||'—';dirty();
+}
+function vAudit(a){
+  var c=S.cur,p=PW[c.pathway_id];
+  var h='<button class="back" onclick="leaveAudit()">‹ Back</button>'+
+   '<div class="card"><div style="font-size:12px;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.5px">'+esc(c.facility)+' · CMS-'+p.id+(p.rev?' ('+esc(p.rev)+')':'')+'</div><div class="title">'+esc(p.name)+'</div>'+
+   '<div class="two"><div><label>Audit date</label><input type="date" value="'+esc(c.audit_date)+'" max="'+today()+'" oninput="S.cur.audit_date=this.value;dirty()"></div>'+
+   '<div><label>Room-bed'+(p.scope==='facility'?' (if one resident)':'')+'</label><input value="'+esc(c.room_bed||'')+'" maxlength="12" placeholder="12-A" oninput="S.cur.room_bed=this.value;dirty()"></div></div>'+
+   '<label>Resident name code: <span id="codeOut" style="color:var(--primary);font-size:15px;letter-spacing:1px">'+esc(c.name_code||'—')+'</span></label>'+
+   '<div class="two"><input id="rLast" placeholder="Last name" autocomplete="off" oninput="mkCode()"><input id="rFirst" placeholder="First name" autocomplete="off" oninput="mkCode()"></div>'+
+   '<div class="hint">Type the name to make the 4-letter code. Only the code is saved. The name is not saved or sent anywhere.</div></div>';
+  h+='<div class="h2">Surveyor guide — what to look at</div>';
+  if(p.intro)h+='<details><summary>About this pathway</summary><div style="padding:0 14px 12px;font-size:14px">'+esc(p.intro)+'</div></details>';
+  h+=p.secs.map(function(s){return '<details><summary>'+esc(s.t)+' ('+s.i.length+')</summary><ul>'+s.i.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></details>'}).join('');
+  if(p.other)h+='<details><summary>Other tags and care areas to consider</summary><div style="padding:0 14px 12px;font-size:14px">'+esc(p.other)+'</div></details>';
+  h+='<div class="card"><label style="margin-top:0">Audit notes (no resident names)</label><textarea oninput="S.cur.general_notes=this.value;dirty()">'+esc(c.general_notes||'')+'</textarea></div>';
+  h+='<div class="h2">Critical elements — <span id="prog"></span></div><div class="card" style="padding:2px 16px">'+p.ces.map(function(ce,i){return ceHtml(p,ce,i)}).join('')+'</div>';
+  h+='<div class="sticky"><div class="btns"><button class="btn light" onclick="saveCur(false)">Save draft</button><button class="btn ok" onclick="finish()">Finish audit</button></div><div class="saved" id="savedAt">'+(c.id?'Saved':'Not saved yet')+'</div></div>';
+  if(c.id)h+='<div style="text-align:center;margin-top:14px"><button class="back" style="color:var(--bad)" onclick="delDraft()">Delete this draft</button></div>';
+  a.innerHTML=h;progress();
+}
+async function leaveAudit(){
+  var c=S.cur;if(c.id||Object.keys(c.results).length){await saveCur(true)}
+  go('home');
+}
+async function delDraft(){
+  if(!confirm('Delete this draft? This cannot be undone.'))return;
+  clearTimeout(saveT);
+  try{await rpc('pathway_audit_delete_draft',{p_pin:S.pin,p_id:S.cur.id});S.rows=S.rows.filter(function(r){return r.id!==S.cur.id});S.cur=null;go('home');toast('Draft deleted.')}catch(e){fail(e)}
+}
+async function finish(){
+  var c=S.cur,p=PW[c.pathway_id];
+  if(!c.audit_date){toast('Enter the audit date.');return}
+  if(p.scope==='resident'&&!String(c.room_bed||'').trim()){toast('Enter the room-bed for the resident you reviewed.');return}
+  var miss=p.ces.filter(function(ce){return !c.results[ce.k]});
+  if(miss.length){toast(miss.length+' critical element'+(miss.length===1?' is':'s are')+' not answered yet.');$('ce_'+miss[0].k).scrollIntoView({behavior:'smooth',block:'center'});return}
+  var noNote=p.ces.filter(function(ce){return c.results[ce.k]==='N'&&!String(c.notes[ce.k]||'').trim()});
+  if(noNote.length){toast('Write what you found for each No.');$('ce_'+noNote[0].k).scrollIntoView({behavior:'smooth',block:'center'});return}
+  var row=await saveCur(true,'complete');
+  if(row){S.cur=JSON.parse(JSON.stringify(row));go('summary');toast('Audit finished.')}
+}
+
+/* ---------- finished audit ---------- */
+function vSummary(a){
+  var c=S.cur,p=PW[c.pathway_id]||{ces:[],name:c.pathway_name,id:c.pathway_id},sc=c.score_pct==null?null:+c.score_pct;
+  var nos=p.ces.filter(function(ce){return c.results[ce.k]==='N'});
+  var h='<button class="back" onclick="go(\'home\')">‹ Back</button>'+
+   '<div class="card"><div style="font-size:12px;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.5px">'+esc(c.facility)+' · CMS-'+esc(p.id)+'</div><div class="title">'+esc(p.name)+'</div>'+
+   '<div class="hint">'+esc(fmtDate(c.audit_date))+' · '+esc(resLabel(c))+' · '+esc(c.auditor)+(c.auditor_role?' ('+esc(c.auditor_role)+')':'')+'</div>'+
+   '<div style="display:flex;align-items:flex-end;gap:14px;margin-top:14px"><div class="big c-'+pctClass(sc)+'">'+pctText(sc)+'</div><div class="hint" style="margin:0 0 4px">'+c.ce_yes+' Yes · '+c.ce_no+' No · '+c.ce_na+' N/A</div></div></div>';
+  if(nos.length){
+    h+='<div class="banner bad">'+nos.length+' critical element'+(nos.length===1?'':'s')+' answered No. Share these with the building Administrator and Director of Nursing. They decide what each finding means and the plan.</div>';
+    h+='<div class="h2">Findings and plans</div><div class="card" style="padding:2px 16px">'+nos.map(function(ce){
+      var act=c.actions[ce.k]||{};
+      return '<div class="ce"><div class="q">'+esc(ce.q)+'</div><div class="meta">Possible tag: '+ce.tags.map(function(t){return '<span class="pill tag">'+esc(t)+'</span>'}).join(' ')+'</div>'+
+        '<div style="margin-top:8px"><b>Found:</b> '+esc(c.notes[ce.k]||'')+'</div>'+
+        '<div style="margin-top:4px"><b>Plan:</b> '+(act.plan?esc(act.plan):'<span class="c-bad">No plan written yet</span>')+'</div>'+
+        '<div class="meta">'+(act.owner?'Owner: '+esc(act.owner)+' · ':'')+(act.due?'Goal date: '+esc(fmtDate(act.due)):'No goal date')+(act.done?' · Fixed '+esc(fmtDate(act.done_at)):'')+'</div>'+
+        '<div style="margin-top:8px"><button class="btn sm '+(act.done?'ok':'light')+'" onclick="toggleDone(\''+ce.k+'\')">'+(act.done?'✓ Fixed — tap to reopen':'Mark fixed')+'</button></div></div>';
+    }).join('')+'</div>';
+  }else h+='<div class="banner ok">Every critical element was Yes or N/A.</div>';
+  if(c.general_notes)h+='<div class="card"><b style="color:var(--primary)">Audit notes</b><div style="margin-top:6px;white-space:pre-wrap">'+esc(c.general_notes)+'</div></div>';
+  var rest=p.ces.filter(function(ce){return c.results[ce.k]!=='N'});
+  h+='<details><summary>All other answers ('+rest.length+')</summary><ul>'+rest.map(function(ce){return '<li><b>'+(c.results[ce.k]==='Y'?'Yes':'N/A')+'</b> — '+esc(ce.q)+(c.notes[ce.k]?' <i>('+esc(c.notes[ce.k])+')</i>':'')+'</li>'}).join('')+'</ul></details>';
+  h+='<div class="btns" style="margin-top:12px"><button class="btn light" onclick="reopen()">Edit this audit</button><button class="btn light" onclick="window.print()">Print</button></div>';
+  a.innerHTML=h;
+}
+async function toggleDone(k){
+  var a=S.cur.actions[k]||(S.cur.actions[k]={});a.done=!a.done;a.done_at=a.done?today():null;
+  var row=await saveCur(true);if(row){S.cur=JSON.parse(JSON.stringify(row));render()}
+}
+async function reopen(){
+  if(!confirm('Reopen this audit to edit it? It goes back to a draft until you finish it again.'))return;
+  var row=await saveCur(true,'draft');if(row){S.cur=JSON.parse(JSON.stringify(row));go('audit')}
+}
+
+/* ---------- dashboard ---------- */
+function openFindings(rows){
+  var out=[];
+  rows.forEach(function(r){if(r.status!=='complete')return;var p=PW[r.pathway_id];if(!p)return;
+    p.ces.forEach(function(ce){if(r.results[ce.k]==='N'&&!((r.actions||{})[ce.k]||{}).done)out.push({r:r,ce:ce,act:(r.actions||{})[ce.k]||{}})})});
+  return out;
+}
+function setDays(n){S.dash.days=n;render()}
+function vDash(a){
+  var since=daysAgo(S.dash.days),td=today();
+  var done=S.rows.filter(function(r){return r.status==='complete'}),per=done.filter(function(r){return r.audit_date>=since});
+  var Y=0,N=0;per.forEach(function(r){Y+=r.ce_yes;N+=r.ce_no});
+  var open=openFindings(S.rows),over=open.filter(function(o){return o.act.due&&o.act.due<td});
+  var facsAud={};per.forEach(function(r){facsAud[r.facility]=1});
+  var h='<button class="back" onclick="go(\'home\')">‹ Back</button><div class="title">Survey readiness — all buildings</div>'+
+   '<div class="chips" style="margin:10px 0 12px">'+[[30,'Last 30 days'],[90,'Last 90 days'],[180,'Last 6 months'],[365,'Last 12 months']].map(function(o){return '<button class="chip'+(S.dash.days===o[0]?' on':'')+'" onclick="setDays('+o[0]+')">'+o[1]+'</button>'}).join('')+'</div>';
+  h+='<div class="kpis"><div class="kpi"><b>'+per.length+'</b><span>Audits finished</span></div>'+
+     '<div class="kpi"><b class="c-'+pctClass(Y+N?100*Y/(Y+N):null)+'">'+pctText(Y+N?100*Y/(Y+N):null)+'</b><span>Critical elements met</span></div>'+
+     '<div class="kpi"><b'+(open.length?' class="c-bad"':'')+'>'+open.length+'</b><span>Open findings'+(over.length?' ('+over.length+' past goal date)':'')+'</span></div>'+
+     '<div class="kpi"><b>'+Object.keys(facsAud).length+' of '+BUILDINGS.length+'</b><span>Buildings audited</span></div></div>';
+
+  // by building
+  h+='<div class="h2">By building</div><div class="card grid"><table><tr><th class="h">Building</th><th>Audits</th><th>Pathways covered</th><th>Elements met</th><th>No answers</th><th>Open findings</th><th>Last audit</th></tr>';
+  BUILDINGS.forEach(function(b){
+    var rs=per.filter(function(r){return r.facility===b}),y=0,n=0,pw={},last='';
+    rs.forEach(function(r){y+=r.ce_yes;n+=r.ce_no;pw[r.pathway_id]=1});
+    done.forEach(function(r){if(r.facility===b&&r.audit_date>last)last=r.audit_date});
+    var pc=y+n?100*y/(y+n):null,op=open.filter(function(o){return o.r.facility===b}).length;
+    h+='<tr><td class="h">'+esc(b)+'</td><td>'+rs.length+'</td><td>'+Object.keys(pw).length+' of '+PATHWAYS.length+'</td><td class="'+pctClass(pc)+'">'+pctText(pc)+'</td><td>'+n+'</td><td'+(op?' class="bad"':'')+'>'+op+'</td><td>'+(last?esc(fmtDate(last)):'<span style="color:#c3cad1">Never</span>')+'</td></tr>';
+  });
+  h+='</table></div>';
+
+  // heatmap
+  var cell={};per.forEach(function(r){var k=r.pathway_id+'|'+r.facility,c=cell[k]||(cell[k]={y:0,n:0,c:0});c.y+=r.ce_yes;c.n+=r.ce_no;c.c++});
+  h+='<div class="h2">Pathway by building — critical elements met</div><div class="card grid"><table><tr><th class="h">Pathway</th>'+BUILDINGS.map(function(b){return '<th title="'+esc(b)+'">'+SHORT[b]+'</th>'}).join('')+'</tr>';
+  ['resident','facility'].forEach(function(scope){
+    h+='<tr><th class="h" colspan="'+(BUILDINGS.length+1)+'">'+(scope==='resident'?'Resident care areas':'Facility tasks')+'</th></tr>';
+    PATHWAYS.filter(function(p){return p.scope===scope}).sort(function(x,y){return x.name<y.name?-1:1}).forEach(function(p){
+      h+='<tr><td class="h">'+esc(p.name)+'</td>'+BUILDINGS.map(function(b){
+        var c=cell[p.id+'|'+b];if(!c)return '<td class="none">—</td>';
+        var pc=c.y+c.n?100*c.y/(c.y+c.n):null;
+        return '<td class="click '+pctClass(pc)+'" title="'+c.c+' audit'+(c.c===1?'':'s')+'" onclick="drill(\''+p.id+'\',\''+b+'\')">'+pctText(pc)+'</td>';
+      }).join('')+'</tr>';
+    });
+  });
+  h+='</table><div class="legend">Tap a cell to see its audits.<i style="background:var(--okbg)"></i>100%<i style="background:var(--warnbg)"></i>80–99%<i style="background:var(--badbg)"></i>Under 80% &nbsp; — = not audited in this period</div></div><div id="drill"></div>';
+
+  // F-tags
+  var tg={};per.forEach(function(r){var p=PW[r.pathway_id];if(!p)return;p.ces.forEach(function(ce){if(r.results[ce.k]==='N')ce.tags.forEach(function(t){var x=tg[t]||(tg[t]={n:0,f:{}});x.n++;x.f[r.facility]=1})})});
+  var tl=Object.keys(tg).sort(function(x,y){return tg[y].n-tg[x].n||(x<y?-1:1)}).slice(0,15);
+  h+='<div class="h2">F-tags answered No most often</div><div class="card grid">';
+  h+=tl.length?'<table><tr><th class="h">F-tag</th><th>No answers</th><th class="h">Buildings</th></tr>'+tl.map(function(t){return '<tr><td class="h">'+esc(t)+'</td><td>'+tg[t].n+'</td><td class="h" style="font-weight:500;color:var(--text);white-space:normal">'+esc(Object.keys(tg[t].f).sort().join(', '))+'</td></tr>'}).join('')+'</table>':'<div class="hint">No critical elements were answered No in this period.</div>';
+  h+='</div>';
+
+  // open findings
+  h+='<div class="h2">Open findings — all dates</div><div class="card" style="padding:4px 14px">';
+  open.sort(function(x,y){return (x.act.due||'9999')<(y.act.due||'9999')?-1:1});
+  h+=open.length?open.map(function(o){
+    var late=o.act.due&&o.act.due<td;
+    return '<div class="row" onclick="openRow(\''+o.r.id+'\')"><div class="nm"><b>'+esc(o.r.facility)+' · '+esc(o.r.pathway_name)+' · '+o.ce.tags.map(esc).join(', ')+'</b><span>'+esc(fmtDate(o.r.audit_date))+' · '+esc(resLabel(o.r))+(o.act.owner?' · '+esc(o.act.owner):'')+'</span></div><div class="st">'+(o.act.due?'<span class="pill '+(late?'bad':'warn')+'">'+(late?'Past ':'Due ')+esc(fmtDate(o.act.due))+'</span>':'<span class="pill warn">No goal date</span>')+'</div></div>';
+  }).join(''):'<div class="hint" style="padding:12px 0">No open findings.</div>';
+  h+='</div>';
+  a.innerHTML=h;
+}
+function drill(pid,b){
+  var since=daysAgo(S.dash.days),rs=S.rows.filter(function(r){return r.status==='complete'&&r.pathway_id===pid&&r.facility===b&&r.audit_date>=since});
+  $('drill').innerHTML='<div class="h2">'+esc(b)+' · '+esc(PW[pid].name)+'</div><div class="card" style="padding:4px 14px">'+rs.map(rowHtml).join('')+'</div>';
+  $('drill').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+/* ---------- start ---------- */
+(async function(){
+  if(S.pin&&S.name){try{await load();S.view='home'}catch(e){S.pin='';ss('pa_pin',null)}}
+  render();
+})();
+</script>
+</body>
+</html>
