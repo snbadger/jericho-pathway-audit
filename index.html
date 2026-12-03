@@ -100,13 +100,14 @@ td.click{cursor:pointer}
    name is never stored or sent. No names, birth dates, record numbers or diagnoses anywhere in this app.
    Critical element keys (c1, c2, ...) come from pathways.js and are stored data — never renumber. */
 var SB_URL='https://pmnudshutxwidxdtouqj.supabase.co/rest/v1/rpc/';
+var FN_URL='https://pmnudshutxwidxdtouqj.supabase.co/functions/v1/pathway-audit-summary';
 var SB_KEY='sb_publishable_wzX5nLx18cfErNTRPO671w_sH4ED7ET';
 var BUILDINGS=['Morning Star','Bethel','Cornerstone','Covenant','Foundation','Keystone','Majestic Mountain','Stonehaven','Vineyard'];
 var SHORT={'Morning Star':'MS','Bethel':'BET','Cornerstone':'COR','Covenant':'COV','Foundation':'FOU','Keystone':'KEY','Majestic Mountain':'MM','Stonehaven':'STO','Vineyard':'VIN'};
 var ROLES=['Clinical Coach','Administrator','Director of Nursing','Other'];
 var GREEN=100,AMBER=80;   // 100% = green, 80–99% = amber, under 80% = red
 var PW={};PATHWAYS.forEach(function(p){PW[p.id]=p});
-var S={pin:ss('pa_pin')||'',name:ls('pa_name')||'',role:ls('pa_role')||'',fac:ls('pa_fac')||'',rows:[],view:'lock',cur:null,dash:{days:90},q:''};
+var S={pin:ss('pa_pin')||'',name:ls('pa_name')||'',role:ls('pa_role')||'',fac:ls('pa_fac')||'',rows:[],view:'lock',cur:null,dash:{days:90},q:'',visit:{date:'',off:{}},info:null,email:ls('pa_email')||''};
 
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){return null}}
@@ -146,7 +147,7 @@ function go(v){S.view=v;render();window.scrollTo(0,0)}
 function render(){
   var a=$('app');a.className='page'+(S.view==='dash'?' wide':'');
   $('whoChip').style.display=S.pin?'':'none';$('whoChip').textContent=(S.name||'')+' · Sign out';
-  ({lock:vLock,setpin:vSetPin,home:vHome,pick:vPick,audit:vAudit,summary:vSummary,dash:vDash}[S.view])(a);
+  ({lock:vLock,setpin:vSetPin,home:vHome,pick:vPick,audit:vAudit,summary:vSummary,dash:vDash,visit:vVisit}[S.view])(a);
 }
 
 function vLock(a){
@@ -192,6 +193,7 @@ function vHome(a){
   if(S.fac){
     h+='<button class="btn" onclick="S.q=\'\';go(\'pick\')">Start an audit at '+esc(S.fac)+'</button>';
   }else h+='<div class="banner warn">Pick a building to start an audit.</div>';
+  if(S.fac)h+='<div style="margin-top:8px"><button class="btn light" onclick="openVisit()">Email visit summary to the Administrator</button></div>';
   h+='<div style="margin-top:8px"><button class="btn light" onclick="go(\'dash\')">Dashboard — all buildings</button></div>';
   if(S.fac){
     var mine=S.rows.filter(function(r){return r.facility===S.fac});
@@ -357,7 +359,8 @@ function vSummary(a){
   if(c.general_notes)h+='<div class="card"><b style="color:var(--primary)">Audit notes</b><div style="margin-top:6px;white-space:pre-wrap">'+esc(c.general_notes)+'</div></div>';
   var rest=p.ces.filter(function(ce){return c.results[ce.k]!=='N'});
   h+='<details><summary>All other answers ('+rest.length+')</summary><ul>'+rest.map(function(ce){return '<li><b>'+(c.results[ce.k]==='Y'?'Yes':'N/A')+'</b> — '+esc(ce.q)+(c.notes[ce.k]?' <i>('+esc(c.notes[ce.k])+')</i>':'')+'</li>'}).join('')+'</ul></details>';
-  h+='<div class="btns" style="margin-top:12px"><button class="btn light" onclick="reopen()">Edit this audit</button><button class="btn light" onclick="window.print()">Print</button></div>';
+  h+='<div class="btns" style="margin-top:12px"><button class="btn light" onclick="reopen()">Edit this audit</button><button class="btn light" onclick="window.print()">Print</button></div>'+
+   '<div style="margin-top:8px"><button class="btn" onclick="openVisit(\''+esc(c.audit_date)+'\')">Email visit summary to the Administrator</button></div>';
   a.innerHTML=h;
 }
 async function toggleDone(k){
@@ -367,6 +370,58 @@ async function toggleDone(k){
 async function reopen(){
   if(!(await ask('Reopen this audit to edit it? It goes back to a draft until you finish it again.','Reopen')))return;
   var row=await saveCur(true,'draft');if(row){S.cur=JSON.parse(JSON.stringify(row));go('audit')}
+}
+
+/* ---------- visit summary email ----------
+   One email per building visit: every finished audit picked below, with the findings. Sent by the edge function
+   pathway-audit-summary, which checks the PIN, re-reads the audits and picks the recipients on the server.
+   The email shows room-bed only — never the name code. */
+async function openVisit(d){
+  S.visit={date:d||today(),off:{}};go('visit');
+  if(!S.info){try{S.info=await rpc('pathway_audit_email_info',{p_pin:S.pin});if(S.view==='visit')render()}catch(e){fail(e)}}
+}
+function visitRows(){return S.rows.filter(function(r){return r.facility===S.fac&&r.audit_date===S.visit.date})}
+function vVisit(a){
+  var all=visitRows(),done=all.filter(function(r){return r.status==='complete'}),drafts=all.filter(function(r){return r.status==='draft'});
+  var pick=done.filter(function(r){return !S.visit.off[r.id]});
+  var admins=S.info&&S.info.recipients&&S.info.recipients[S.fac]||[],test=S.info&&S.info.mode!=='live';
+  var nos=0;pick.forEach(function(r){nos+=r.ce_no});
+  var h='<button class="back" onclick="go(\'home\')">‹ Back</button><div class="title">Email visit summary</div>'+
+   '<div class="hint" style="margin-bottom:10px">One email with every audit you pick below and its findings. It goes to the building Administrator, with a copy to you.</div>'+
+   '<div class="card"><div class="two"><div><label style="margin-top:0">Building</label><div style="font-size:17px;font-weight:800;color:var(--primary);padding:10px 0">'+esc(S.fac)+'</div></div>'+
+   '<div><label style="margin-top:0">Visit date</label><input type="date" value="'+esc(S.visit.date)+'" max="'+today()+'" onchange="S.visit={date:this.value,off:{}};render()"></div></div></div>';
+  if(drafts.length)h+='<div class="banner warn">'+drafts.length+' audit'+(drafts.length===1?' is':'s are')+' not finished for this date and will not be in the email: '+esc(drafts.map(function(r){return r.pathway_name}).join(', '))+'.</div>';
+  h+='<div class="h2">Finished audits on '+esc(fmtDate(S.visit.date))+'</div>';
+  if(!done.length)h+='<div class="card hint">No finished audits at '+esc(S.fac)+' on this date.</div>';
+  else h+='<div class="card" style="padding:4px 14px">'+done.map(function(r){
+    var sc=r.score_pct==null?null:+r.score_pct;
+    return '<label class="row" style="text-transform:none;letter-spacing:0;margin:0;font-weight:400"><input type="checkbox" style="width:22px;height:22px;flex:none" '+(S.visit.off[r.id]?'':'checked')+' onchange="S.visit.off[\''+r.id+'\']=!this.checked;render()">'+
+      '<div class="nm"><b>'+esc(r.pathway_name)+'</b><span>'+esc(r.room_bed?'Room '+r.room_bed:'Facility task')+' · '+esc(r.auditor)+' · '+r.ce_no+' No</span></div><div class="st"><span class="pill '+pctClass(sc)+'">'+pctText(sc)+'</span></div></label>';
+  }).join('')+'</div>';
+  h+='<div class="card"><label style="margin-top:0">Goes to</label><div style="font-weight:600">'+(S.info?(admins.length?esc(admins.join(', ')):'<span class="c-bad">No Administrator email on file for this building</span>'):'Loading…')+'</div>'+
+   (test&&S.info?'<div class="banner warn" style="margin:10px 0 0">Test mode is on. For now the email goes only to you, so you can see what it looks like.</div>':'')+
+   '<label>Your email (for your copy)</label><input id="ccEmail" type="email" inputmode="email" autocomplete="email" placeholder="first.last@jerichocare.com" value="'+esc(S.email)+'" oninput="S.email=this.value.trim()">'+
+   '<div class="hint">Must be a @jerichocare.com address. The email lists room numbers only, not name codes.</div></div>';
+  h+='<button class="btn" id="sendBtn" '+(pick.length&&S.info&&admins.length?'':'disabled')+' onclick="sendVisit()">Send summary — '+pick.length+' audit'+(pick.length===1?'':'s')+', '+nos+' finding'+(nos===1?'':'s')+'</button>';
+  a.innerHTML=h;
+}
+async function sendVisit(){
+  var em=(S.email||'').toLowerCase();
+  if(!/^[a-z0-9._%+-]+@jerichocare\.com$/.test(em)){toast('Enter your @jerichocare.com email.');return}
+  ls('pa_email',em);
+  var ids=visitRows().filter(function(r){return r.status==='complete'&&!S.visit.off[r.id]}).map(function(r){return r.id});
+  var admins=S.info.recipients[S.fac]||[],test=S.info.mode!=='live';
+  if(!(await ask('Send the summary of '+ids.length+' audit'+(ids.length===1?'':'s')+' to '+(test?em+' (test mode)':admins.join(', ')+', with a copy to '+em)+'?','Send')))return;
+  var b=$('sendBtn');b.disabled=true;b.textContent='Sending…';
+  try{
+    var r=await fetch(FN_URL,{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({pin:S.pin,facility:S.fac,visit_date:S.visit.date,auditor:S.name,cc_email:em,audit_ids:ids})});
+    var d=null;try{d=await r.json()}catch(e){}
+    if(r.status===401){var e1=new Error(PIN_MSG[d&&d.message]||'Sign in again.');e1.pin=true;throw e1}
+    if(r.status===429){toast('This summary was just sent. Wait a few minutes before sending again.');render();return}
+    if(!r.ok||!d||!d.ok)throw new Error((d&&(d.status||d.error))||('Error '+r.status));
+    toast('Sent to '+d.to.join(', ')+(d.cc&&d.cc.length?' · copy to '+d.cc.join(', '):''));go('home');
+  }catch(e){if(e.pin)fail(e);else{toast('Not sent: '+e.message);render()}}
 }
 
 /* ---------- dashboard ---------- */
