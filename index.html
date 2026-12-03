@@ -75,6 +75,9 @@ td.ok{background:var(--okbg);color:var(--ok);font-weight:800}td.warn{background:
 td.click{cursor:pointer}
 .legend{font-size:12.5px;color:var(--muted);margin-top:8px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 4px 0 10px}
+.ovl{position:fixed;inset:0;background:rgba(5,43,73,.45);z-index:300;display:flex;align-items:center;justify-content:center;padding:20px}
+.ovl .box{background:#fff;border-radius:14px;padding:20px;max-width:380px;width:100%}
+.ovl .msg{font-size:16px;font-weight:600;margin-bottom:16px}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#14212B;color:#fff;padding:11px 20px;border-radius:24px;font-size:13.5px;font-weight:600;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
 .saved{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
@@ -110,6 +113,16 @@ function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===nu
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function $(id){return document.getElementById(id)}
 function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('show')},2800)}
+// In-page confirm box. The browser's own confirm() is blocked in some embedded browsers, which made buttons do nothing.
+function ask(msg,okLabel,danger){
+  return new Promise(function(res){
+    var o=document.createElement('div');o.className='ovl';
+    o.innerHTML='<div class="box"><div class="msg">'+esc(msg)+'</div><div class="btns"><button class="btn light" id="askNo">Cancel</button><button class="btn" id="askYes"'+(danger?' style="background:var(--bad)"':'')+'>'+esc(okLabel||'OK')+'</button></div></div>';
+    document.body.appendChild(o);
+    function done(v){o.remove();res(v)}
+    o.querySelector('#askNo').onclick=function(){done(false)};o.querySelector('#askYes').onclick=function(){done(true)};
+  });
+}
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function fmtDate(s){if(!s)return '';var p=String(s).slice(0,10).split('-');return (+p[1])+'/'+(+p[2])+'/'+p[0].slice(2)}
 function daysAgo(n){var d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -155,7 +168,7 @@ async function signIn(){
   $('goBtn').disabled=true;
   try{await load();ss('pa_pin',p);go('home')}catch(e){S.pin='';$('goBtn').disabled=false;toast(e.message)}
 }
-function signOut(){if(!confirm('Sign out?'))return;S.pin='';ss('pa_pin',null);S.rows=[];go('lock')}
+async function signOut(){if(!(await ask('Sign out?','Sign out')))return;S.pin='';ss('pa_pin',null);S.rows=[];go('lock')}
 
 function vSetPin(a){
   a.innerHTML='<button class="back" onclick="go(\'lock\')">‹ Back</button><div class="card"><div class="title">Set the audit PIN</div>'+
@@ -295,7 +308,7 @@ function vAudit(a){
   h+='<div class="card"><label style="margin-top:0">Audit notes (no resident names)</label><textarea oninput="S.cur.general_notes=this.value;dirty()">'+esc(c.general_notes||'')+'</textarea></div>';
   h+='<div class="h2">Critical elements — <span id="prog"></span></div><div class="card" style="padding:2px 16px">'+p.ces.map(function(ce,i){return ceHtml(p,ce,i)}).join('')+'</div>';
   h+='<div class="sticky"><div class="btns"><button class="btn light" onclick="saveCur(false)">Save draft</button><button class="btn ok" onclick="finish()">Finish audit</button></div><div class="saved" id="savedAt">'+(c.id?'Saved':'Not saved yet')+'</div></div>';
-  if(c.id)h+='<div style="text-align:center;margin-top:14px"><button class="back" style="color:var(--bad)" onclick="delDraft()">Delete this draft</button></div>';
+  h+='<div style="text-align:center;margin-top:14px"><button class="back" style="color:var(--bad)" onclick="delDraft()">Delete this draft</button></div>';
   a.innerHTML=h;progress();
 }
 async function leaveAudit(){
@@ -303,9 +316,12 @@ async function leaveAudit(){
   go('home');
 }
 async function delDraft(){
-  if(!confirm('Delete this draft? This cannot be undone.'))return;
+  if(!(await ask('Delete this draft? This cannot be undone.','Delete draft',true)))return;
   clearTimeout(saveT);
-  try{await rpc('pathway_audit_delete_draft',{p_pin:S.pin,p_id:S.cur.id});S.rows=S.rows.filter(function(r){return r.id!==S.cur.id});S.cur=null;go('home');toast('Draft deleted.')}catch(e){fail(e)}
+  try{
+    if(S.cur.id){var d=await rpc('pathway_audit_delete_draft',{p_pin:S.pin,p_id:S.cur.id});if(!d.ok){toast('Not deleted. Only drafts can be deleted.');return}S.rows=S.rows.filter(function(r){return r.id!==S.cur.id})}
+    S.cur=null;go('home');toast('Draft deleted.');
+  }catch(e){fail(e)}
 }
 async function finish(){
   var c=S.cur,p=PW[c.pathway_id];
@@ -349,7 +365,7 @@ async function toggleDone(k){
   var row=await saveCur(true);if(row){S.cur=JSON.parse(JSON.stringify(row));render()}
 }
 async function reopen(){
-  if(!confirm('Reopen this audit to edit it? It goes back to a draft until you finish it again.'))return;
+  if(!(await ask('Reopen this audit to edit it? It goes back to a draft until you finish it again.','Reopen')))return;
   var row=await saveCur(true,'draft');if(row){S.cur=JSON.parse(JSON.stringify(row));go('audit')}
 }
 
