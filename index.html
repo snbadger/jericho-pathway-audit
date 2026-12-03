@@ -169,7 +169,7 @@ async function setPin(){
   var l=$('lp').value.trim(),n=$('np').value.trim();
   if(!/^\d{6,8}$/.test(n)){toast('The new PIN must be 6 to 8 digits.');return}
   if(n!==$('np2').value.trim()){toast('The two new PINs do not match.');return}
-  try{await rpc('ms_survey_pin_set',{p_leader_pin:l,p_new_pin:n});toast('Audit PIN saved.');go('lock')}catch(e){toast('Not saved. Check the leadership PIN.')}
+  try{await rpc('ms_survey_pin_set',{p_leader_pin:l,p_new_pin:n});toast('Audit PIN saved.');go('lock')}catch(e){var m=String(e&&e.message||'');toast(m==='bad_pin'?'Not saved. The leadership PIN is not right.':m==='locked'?'Too many wrong tries. Wait 15 minutes.':m==='pin_changed'?'Not saved. That is an old leadership PIN.':'Not saved: '+(m||'check your connection'))}
 }
 
 function facChips(fn){return '<div class="chips">'+BUILDINGS.map(function(b){return '<button class="chip'+(b===S.fac?' on':'')+'" onclick="'+fn+'(\''+b+'\')">'+esc(b)+'</button>'}).join('')+'</div>'}
